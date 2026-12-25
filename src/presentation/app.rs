@@ -17,8 +17,8 @@ pub struct Options {
     /// Print how long screen changes take to reach the window
     #[arg(long)]
     pub stats: bool,
-    /// Sit over the window of the app with this bundle id, instead of having a window
-    #[arg(long = "dock", value_name = "BUNDLE_ID")]
+    /// Sit over the window of the app with this bundle id or process id, instead of having a window
+    #[arg(long = "dock", value_name = "APP")]
     pub host: Option<String>,
 }
 

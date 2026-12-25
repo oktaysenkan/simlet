@@ -1,6 +1,6 @@
 //! Sits over an area of another app's window, told what to do by JSON lines on stdin.
 //!
-//! In:  {"device": udid}  {"area": [right, bottom, width, height]}  {"visible": bool}  {"home": true}
+//! In:  {"device": udid}  {"area": [right, bottom, width, height]}  {"centered": bool}  {"visible": bool}  {"home": true}
 //! Out: {"live": udid}  {"error": message}
 
 use std::{
@@ -15,9 +15,10 @@ use serde::Deserialize;
 use super::ns_view;
 
 unsafe extern "C" {
-    fn dock_start(view: *mut c_void, bundle_id: *const c_char);
+    fn dock_start(view: *mut c_void, host: *const c_char);
     fn dock_set_area(right: f64, bottom: f64, width: f64, height: f64);
-    fn dock_set_aspect(aspect: f64);
+    fn dock_set_centered(centered: bool);
+    fn dock_set_shape(aspect: f64, corner_share: f64);
     fn dock_set_visible(visible: bool);
 }
 
@@ -27,6 +28,7 @@ unsafe extern "C" {
 pub struct Request {
     pub device: Option<String>,
     pub area: Option<Area>,
+    pub centered: Option<bool>,
     pub visible: Option<bool>,
     pub home: bool,
 }
@@ -68,8 +70,14 @@ pub fn set_area(Area { right, bottom, width, height }: Area) {
     unsafe { dock_set_area(right, bottom, width, height) }
 }
 
-pub fn set_aspect(aspect: f32) {
-    unsafe { dock_set_aspect(aspect.into()) }
+/// Whether a screen shorter than the area lies in its middle, not at its top.
+pub fn set_centered(centered: bool) {
+    unsafe { dock_set_centered(centered) }
+}
+
+/// `corner_share` is the corners' radius, of the shorter side.
+pub fn set_shape(aspect: f32, corner_share: f32) {
+    unsafe { dock_set_shape(aspect.into(), corner_share.into()) }
 }
 
 pub fn set_visible(visible: bool) {
@@ -97,6 +105,7 @@ mod tests {
         let area = Area { right: 20., bottom: 21., width: 353., height: 1023. };
         assert_eq!(read(r#"{"area":[20,21,353,1023]}"#), Some(Request { area: Some(area), ..Request::default() }));
         assert_eq!(read(r#"{"device":"A"}"#), Some(Request { device: Some("A".into()), ..Request::default() }));
+        assert_eq!(read(r#"{"centered":true}"#), Some(Request { centered: Some(true), ..Request::default() }));
         assert_eq!(read(r#"{"visible":false}"#), Some(Request { visible: Some(false), ..Request::default() }));
         assert_eq!(read(r#"{"home":true}"#), Some(Request { home: true, ..Request::default() }));
         assert_eq!(read("not json"), None);

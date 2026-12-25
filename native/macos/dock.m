@@ -7,11 +7,11 @@ typedef struct {
 } DockArea;
 
 static NSWindow *docked;
-static NSString *host_bundle;
+static NSString *host_id;
 static NSRunningApplication *host;
 static DockArea area;
-static double aspect;
-static BOOL wanted;
+static double aspect, corner_share;
+static BOOL wanted, centered;
 static NSTimer *timer;
 
 // In ticks of the timer. The host's window plays no part in a full screen transition: macOS
@@ -45,11 +45,19 @@ static BOOL is_in_transition(NSInteger number, CGRect frame) {
   return in_transition = in_transition || !same_window || every_edge_moved(settled, frame);
 }
 
+static NSRunningApplication *find_host(void) {
+  pid_t pid = host_id.intValue;
+  if (pid > 0) return [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+  return [NSRunningApplication runningApplicationsWithBundleIdentifier:host_id].firstObject;
+}
+
 static void follow_host(void) {
-  if (!host || host.terminated) host = [NSRunningApplication runningApplicationsWithBundleIdentifier:host_bundle].firstObject;
+  if (!host || host.terminated) host = find_host();
   NSArray<NSDictionary *> *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
   CGRect frame = CGRectNull;
-  NSInteger number = 0, previous = 0, above = 0;
+  NSInteger number = 0;
+  // Other simulators may be docked to the same host, so they may lie between it and this window.
+  BOOL seen = NO, covered = NO, in_place = NO;
   for (NSDictionary *window in windows) {
     if ([window[(id)kCGWindowLayer] intValue] != 0) continue;
     CGRect bounds;
@@ -58,9 +66,10 @@ static void follow_host(void) {
     if (is_host && (CGRectIsNull(frame) || bounds.size.width * bounds.size.height > frame.size.width * frame.size.height)) {
       frame = bounds;
       number = [window[(id)kCGWindowNumber] integerValue];
-      above = previous;
+      in_place = seen && !covered;
     }
-    previous = [window[(id)kCGWindowNumber] integerValue];
+    if ([window[(id)kCGWindowNumber] integerValue] == docked.windowNumber) seen = YES;
+    else if (![window[(id)kCGWindowOwnerName] isEqual:NSProcessInfo.processInfo.processName]) covered = seen;
   }
   BOOL has_place = number && !is_in_transition(number, frame);
   if (!has_place || !wanted || aspect <= 0 || area.width <= 0 || area.height <= 0) {
@@ -69,11 +78,11 @@ static void follow_host(void) {
   }
   double width = floor(fmin(area.width, area.height * aspect)), height = floor(width / aspect);
   double x = CGRectGetMaxX(frame) - area.right - area.width + floor((area.width - width) / 2);
-  double top = CGRectGetMaxY(frame) - area.bottom - area.height;
+  double top = CGRectGetMaxY(frame) - area.bottom - area.height + (centered ? floor((area.height - height) / 2) : 0);
   NSRect target = NSMakeRect(x, NSMaxY(NSScreen.screens.firstObject.frame) - top - height, width, height);
   if (!NSEqualRects(docked.frame, target)) {
     [docked setFrame:target display:YES];
-    docked.contentView.layer.cornerRadius = width * 0.12;
+    docked.contentView.layer.cornerRadius = fmin(width, height) * corner_share;
   }
   // A click brings the host to the front of its level, over this window. While the host
   // is in use this window floats a level higher; otherwise other apps must cover both.
@@ -82,7 +91,7 @@ static void follow_host(void) {
   if (moved) docked.level = level;
   if (level == NSFloatingWindowLevel) {
     if (!docked.visible) [docked orderFrontRegardless];
-  } else if (moved || !docked.visible || above != docked.windowNumber) [docked orderWindow:NSWindowAbove relativeTo:number];
+  } else if (moved || !docked.visible || !in_place) [docked orderWindow:NSWindowAbove relativeTo:number];
 }
 
 // GPUI ignores a window's new size while it is in the middle of an update, which is
@@ -91,9 +100,9 @@ static void follow_host_later(void) {
   dispatch_async(dispatch_get_main_queue(), ^{ follow_host(); });
 }
 
-void dock_start(void *view, const char *bundle_id) {
+void dock_start(void *view, const char *host_name) {
   docked = ((__bridge NSView *)view).window;
-  host_bundle = @(bundle_id);
+  host_id = @(host_name);
   NSApp.activationPolicy = NSApplicationActivationPolicyAccessory;
   docked.styleMask = NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel;
   docked.level = NSNormalWindowLevel;
@@ -109,7 +118,15 @@ void dock_set_area(double right, double bottom, double width, double height) {
   if (docked) follow_host_later();
 }
 
-void dock_set_aspect(double value) { aspect = value; }
+void dock_set_centered(BOOL is_centered) {
+  centered = is_centered;
+  if (docked) follow_host_later();
+}
+
+void dock_set_shape(double new_aspect, double new_corner_share) {
+  aspect = new_aspect;
+  corner_share = new_corner_share;
+}
 
 void dock_set_visible(bool visible) {
   wanted = visible;

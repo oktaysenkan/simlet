@@ -8,14 +8,17 @@ use crate::{
 };
 
 const FINGER: f32 = 22.;
-/// Of the screen's shorter side.
 const PHONE_RADIUS: f32 = 0.12;
 const TABLET_RADIUS: f32 = 0.03;
 
+/// The radius of the screen's corners, of its shorter side.
+pub fn corner_share(aspect: f32) -> f32 {
+    let is_tablet = aspect.min(1. / aspect) > 0.6;
+    if is_tablet { TABLET_RADIUS } else { PHONE_RADIUS }
+}
+
 fn corner_radius(picture: Size<Pixels>) -> Pixels {
-    let short = picture.width.min(picture.height);
-    let is_tablet = short / picture.width.max(picture.height) > 0.6;
-    short * if is_tablet { TABLET_RADIUS } else { PHONE_RADIUS }
+    picture.width.min(picture.height) * corner_share(picture.width / picture.height)
 }
 
 fn finger(at: ScreenPoint, theme: &'static Theme) -> Div {

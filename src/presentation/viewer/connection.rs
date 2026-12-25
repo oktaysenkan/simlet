@@ -2,7 +2,7 @@ use futures::{StreamExt, channel::mpsc::UnboundedReceiver};
 use gpui_kit::*;
 use objc2_core_video::{CVPixelBufferGetHeight, CVPixelBufferGetWidth};
 
-use super::{Status, Viewer, layout};
+use super::{Status, Viewer, layout, screen::corner_share};
 use crate::{
     application::{
         ports::screen::{Connection, Frame, Screen},
@@ -76,7 +76,7 @@ impl Viewer {
 
     fn fit(&self, aspect: f32, window: &mut Window) {
         if self.docked {
-            dock::set_aspect(aspect);
+            dock::set_shape(aspect, corner_share(aspect));
             dock::report_live(self.device.as_ref().map_or("", |device| device.udid.as_str()));
         } else {
             window.resize(layout::window_for(aspect, window.viewport_size()));

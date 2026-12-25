@@ -30,6 +30,9 @@ impl Viewer {
         if let Some(area) = request.area {
             dock::set_area(area);
         }
+        if let Some(centered) = request.centered {
+            dock::set_centered(centered);
+        }
         if let Some(visible) = request.visible {
             dock::set_visible(visible);
             cx.notify();
