@@ -1,3 +1,4 @@
+use clap::Parser;
 use gpui_kit::*;
 
 use super::{
@@ -7,29 +8,18 @@ use super::{
 };
 use crate::application::ports::Ports;
 
-/// How the app was started.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Parser)]
+#[command(version, about)]
 pub struct Options {
-    /// The name or UDID of the simulator to show first.
+    /// The name or UDID of the simulator to show first [default: the first one running]
+    #[arg(value_name = "SIMULATOR")]
     pub wanted: Option<String>,
-    /// Prints how long screen changes take to reach the window.
+    /// Print how long screen changes take to reach the window
+    #[arg(long)]
     pub stats: bool,
-    /// The bundle id of the app whose window to sit over, instead of having a window of its own.
+    /// Sit over the window of the app with this bundle id, instead of having a window
+    #[arg(long = "dock", value_name = "BUNDLE_ID")]
     pub host: Option<String>,
-}
-
-impl Options {
-    pub fn parse(mut args: impl Iterator<Item = String>) -> Self {
-        let mut options = Self::default();
-        while let Some(arg) = args.next() {
-            match arg.as_str() {
-                "--stats" => options.stats = true,
-                "--dock" => options.host = args.next(),
-                _ => options.wanted = Some(arg),
-            }
-        }
-        options
-    }
 }
 
 pub fn run(options: Options, ports: Ports) {
@@ -85,12 +75,14 @@ fn any_window(cx: &App) -> WindowOptions {
 
 #[cfg(test)]
 mod tests {
+    use clap::Parser;
+
     use super::Options;
 
     #[test]
     fn arguments_are_read_in_any_order() {
-        let options = Options::parse(["--stats", "iPhone 17", "--dock", "dev.herdr.app"].map(String::from).into_iter());
-        let expected = Options { wanted: Some("iPhone 17".into()), stats: true, host: Some("dev.herdr.app".into()) };
+        let options = Options::parse_from(["gpui-sim", "--stats", "iPhone 17", "--dock", "com.example.host"]);
+        let expected = Options { wanted: Some("iPhone 17".into()), stats: true, host: Some("com.example.host".into()) };
         assert_eq!(options, expected);
     }
 }

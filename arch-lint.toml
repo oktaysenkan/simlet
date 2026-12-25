@@ -42,11 +42,16 @@ to = ["application", "domain"]
 name = "domain-is-pure"
 scope = "domain"
 deny = [
+    "clap::**",
+    "csscolorparser::**",
     "futures::**",
     "gpui_kit::**",
+    "jiff::**",
+    "keycode::**",
     "objc2_core_foundation::**",
     "objc2_core_video::**",
     "raw_window_handle::**",
+    "serde::**",
     "serde_json::**",
     "std::fs::**",
     "std::process::**",
@@ -57,7 +62,7 @@ severity = "error"
 [[restrict-use]]
 name = "application-asks-through-ports"
 scope = "application"
-deny = ["gpui_kit::**", "raw_window_handle::**", "serde_json::**", "std::fs::**", "std::process::**"]
+deny = ["clap::**", "gpui_kit::**", "jiff::**", "raw_window_handle::**", "serde::**", "serde_json::**", "std::fs::**", "std::process::**"]
 message = "Add a port, and do this in its adapter."
 severity = "error"
 

@@ -6,6 +6,7 @@ mod presentation;
 use std::sync::Arc;
 
 use application::ports::Ports;
+use clap::Parser;
 use infrastructure::{
     core_simulator::CoreSimulatorScreens,
     macos::desktop_capture_files::DesktopCaptureFiles,
@@ -20,5 +21,5 @@ fn main() {
         recorder: Arc::new(SimctlRecorder),
         capture_files: Arc::new(DesktopCaptureFiles),
     };
-    app::run(Options::parse(std::env::args().skip(1)), ports);
+    app::run(Options::parse(), ports);
 }

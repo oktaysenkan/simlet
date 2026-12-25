@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+use csscolorparser::Color;
 use gpui_kit::*;
 use serde_json::Value;
 
@@ -57,21 +58,9 @@ impl Theme {
     }
 }
 
-/// Hex, or an oklch gray (`oklch(24% 0 0 / 0.1)`): the only forms the used tokens have.
 fn parse_color(value: &str) -> Option<Hsla> {
-    if let Some(hex) = value.strip_prefix('#') {
-        let bits = u32::from_str_radix(hex, 16).ok()?;
-        return match hex.len() {
-            6 => Some(rgb(bits).into()),
-            8 => Some(rgba(bits).into()),
-            _ => None,
-        };
-    }
-    let (lightness, rest) = value.strip_prefix("oklch(")?.strip_suffix(')')?.split_once("% 0 0")?;
-    let alpha = rest.trim().trim_start_matches('/').trim();
-    let linear = (lightness.parse::<f32>().ok()? / 100.).powi(3);
-    let gray = if linear <= 0.003_130_8 { linear * 12.92 } else { 1.055 * linear.powf(1. / 2.4) - 0.055 };
-    Some(hsla(0., 0., gray, if alpha.is_empty() { 1. } else { alpha.parse().ok()? }))
+    let Color { r, g, b, a } = value.parse().ok()?;
+    Some(Rgba { r, g, b, a }.into())
 }
 
 fn shadow(color: Hsla, y: f32, blur: f32) -> BoxShadow {

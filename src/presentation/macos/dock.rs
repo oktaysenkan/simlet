@@ -10,7 +10,7 @@ use std::{
 
 use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use gpui_kit::Window;
-use serde_json::Value;
+use serde::Deserialize;
 
 use super::ns_view;
 
@@ -22,7 +22,8 @@ unsafe extern "C" {
 }
 
 /// One line from the host. It may ask for several things.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct Request {
     pub device: Option<String>,
     pub area: Option<Area>,
@@ -31,7 +32,8 @@ pub struct Request {
 }
 
 /// Measured from the bottom right of the host's window.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(from = "[f64; 4]")]
 pub struct Area {
     right: f64,
     bottom: f64,
@@ -39,21 +41,9 @@ pub struct Area {
     height: f64,
 }
 
-impl Request {
-    fn parse(line: &str) -> Option<Self> {
-        let message: Value = serde_json::from_str(line).ok()?;
-        let area = message["area"].as_array().and_then(|numbers| match numbers.as_slice() {
-            [right, bottom, width, height] => {
-                Some(Area { right: right.as_f64()?, bottom: bottom.as_f64()?, width: width.as_f64()?, height: height.as_f64()? })
-            }
-            _ => None,
-        });
-        Some(Self {
-            device: message["device"].as_str().map(String::from),
-            area,
-            visible: message["visible"].as_bool(),
-            home: message["home"] == true,
-        })
+impl From<[f64; 4]> for Area {
+    fn from([right, bottom, width, height]: [f64; 4]) -> Self {
+        Self { right, bottom, width, height }
     }
 }
 
@@ -66,7 +56,7 @@ pub fn start(host: &str, window: &Window) -> UnboundedReceiver<Request> {
     }
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            if let Some(request) = Request::parse(&line) {
+            if let Ok(request) = serde_json::from_str(&line) {
                 let _ = requests.unbounded_send(request);
             }
         }
@@ -98,13 +88,17 @@ pub fn report_error(message: &str) {
 mod tests {
     use super::{Area, Request};
 
+    fn read(line: &str) -> Option<Request> {
+        serde_json::from_str(line).ok()
+    }
+
     #[test]
     fn requests_are_read_from_json_lines() {
         let area = Area { right: 20., bottom: 21., width: 353., height: 1023. };
-        assert_eq!(Request::parse(r#"{"area":[20,21,353,1023]}"#), Some(Request { area: Some(area), ..Request::default() }));
-        assert_eq!(Request::parse(r#"{"device":"A"}"#), Some(Request { device: Some("A".into()), ..Request::default() }));
-        assert_eq!(Request::parse(r#"{"visible":false}"#), Some(Request { visible: Some(false), ..Request::default() }));
-        assert_eq!(Request::parse(r#"{"home":true}"#), Some(Request { home: true, ..Request::default() }));
-        assert_eq!(Request::parse("not json"), None);
+        assert_eq!(read(r#"{"area":[20,21,353,1023]}"#), Some(Request { area: Some(area), ..Request::default() }));
+        assert_eq!(read(r#"{"device":"A"}"#), Some(Request { device: Some("A".into()), ..Request::default() }));
+        assert_eq!(read(r#"{"visible":false}"#), Some(Request { visible: Some(false), ..Request::default() }));
+        assert_eq!(read(r#"{"home":true}"#), Some(Request { home: true, ..Request::default() }));
+        assert_eq!(read("not json"), None);
     }
 }

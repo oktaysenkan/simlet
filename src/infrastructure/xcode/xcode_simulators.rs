@@ -1,6 +1,6 @@
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
-use serde_json::Value;
+use serde::Deserialize;
 
 use super::run;
 use crate::{
@@ -43,16 +43,27 @@ impl Simulators for XcodeSimulators {
     }
 }
 
+#[derive(Deserialize)]
+struct Listed {
+    devices: BTreeMap<String, Vec<ListedDevice>>,
+}
+
+#[derive(Deserialize)]
+struct ListedDevice {
+    udid: String,
+    name: String,
+    state: String,
+}
+
 fn read_devices(json: &str) -> Result<Vec<Device>, SimulatorError> {
-    let listed: Value = serde_json::from_str(json).map_err(|error| SimulatorError::List(error.to_string()))?;
-    let runtimes = listed["devices"].as_object().into_iter().flatten();
-    let devices = runtimes.flat_map(|(runtime, devices)| {
-        let runtime = runtime_name(runtime);
-        devices.as_array().into_iter().flatten().map(move |device| Device {
-            udid: Udid::new(device["udid"].as_str().unwrap_or_default()),
-            name: device["name"].as_str().unwrap_or_default().into(),
+    let listed: Listed = serde_json::from_str(json).map_err(|error| SimulatorError::List(error.to_string()))?;
+    let devices = listed.devices.into_iter().flat_map(|(runtime, devices)| {
+        let runtime = runtime_name(&runtime);
+        devices.into_iter().map(move |device| Device {
+            udid: Udid::new(device.udid),
+            name: device.name,
             runtime: runtime.clone(),
-            booted: device["state"] == "Booted",
+            booted: device.state == "Booted",
         })
     });
     Ok(devices.collect())

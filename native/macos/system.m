@@ -8,10 +8,3 @@ int system_current_key_code(void) {
 }
 
 bool system_reduced_motion(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
-
-void desktop_timestamp(char *out, size_t size) {
-  NSDateFormatter *formatter = [NSDateFormatter new];
-  formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
-  formatter.dateFormat = @"yyyy-MM-dd 'at' HH.mm.ss";
-  strlcpy(out, [formatter stringFromDate:NSDate.date].UTF8String, size);
-}

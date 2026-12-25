@@ -1,9 +1,8 @@
 use std::time::Duration;
 
-use gpui_kit::*;
+use gpui_kit::{component::animation::cubic_bezier, *};
 
 use super::{
-    motion::ease_drawer,
     theme::Theme,
     typography::{TEXT_SM, Type},
 };
@@ -48,9 +47,11 @@ pub fn progress(theme: &'static Theme, animate: bool) -> impl IntoElement {
     let bar = div().absolute().top_0().bottom_0().rounded_full().bg(theme.accent);
     div().relative().w(px(160.)).h(px(4.)).rounded_full().overflow_hidden().bg(theme.track).child(if animate {
         bar.w(relative(0.4))
-            .with_animation("run", Animation::new(PROGRESS_LOOP).repeat().with_easing(ease_drawer()), |bar, t| {
-                bar.left(relative(t * 1.4 - 0.4))
-            })
+            .with_animation(
+                "run",
+                Animation::new(PROGRESS_LOOP).repeat().with_easing(cubic_bezier(0.215, 0.61, 0.355, 1.)),
+                |bar, t| bar.left(relative(t * 1.4 - 0.4)),
+            )
             .into_any_element()
     } else {
         bar.w_full().into_any_element()

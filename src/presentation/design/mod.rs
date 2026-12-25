@@ -4,7 +4,6 @@
 pub mod assets;
 pub mod components;
 pub mod corners;
-mod motion;
 pub mod theme;
 pub mod typography;
 
