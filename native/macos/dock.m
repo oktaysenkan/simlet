@@ -14,6 +14,37 @@ static double aspect;
 static BOOL wanted;
 static NSTimer *timer;
 
+// In ticks of the timer. The host's window plays no part in a full screen transition: macOS
+// shows a stand-in of its own for about half a second, which never moves.
+static const int SETTLED_AFTER = 6, OTHER_WINDOW_SETTLED_AFTER = 60;
+static CGRect settled, last;
+static NSInteger settled_number, last_number;
+static int unchanged;
+static BOOL in_transition;
+
+// Minimising, restoring and zooming scale the host's window, which macOS reports as a new frame
+// at every step. All four edges move then; a resize by hand leaves one in place each way.
+static BOOL every_edge_moved(CGRect from, CGRect to) {
+  return fabs(CGRectGetMinX(from) - CGRectGetMinX(to)) > 1 && fabs(CGRectGetMaxX(from) - CGRectGetMaxX(to)) > 1 &&
+         fabs(CGRectGetMinY(from) - CGRectGetMinY(to)) > 1 && fabs(CGRectGetMaxY(from) - CGRectGetMaxY(to)) > 1;
+}
+
+static BOOL is_in_transition(NSInteger number, CGRect frame) {
+  unchanged = number == last_number && CGRectEqualToRect(frame, last) ? unchanged + 1 : 0;
+  last = frame;
+  last_number = number;
+  BOOL same_window = number == settled_number;
+  BOOL same_size = fabs(frame.size.width - settled.size.width) <= 1 && fabs(frame.size.height - settled.size.height) <= 1;
+  BOOL only_moved = same_window && same_size;
+  BOOL has_settled = unchanged >= (same_window ? SETTLED_AFTER : OTHER_WINDOW_SETTLED_AFTER);
+  if (!settled_number || only_moved || has_settled) {
+    settled = frame;
+    settled_number = number;
+    return in_transition = NO;
+  }
+  return in_transition = in_transition || !same_window || every_edge_moved(settled, frame);
+}
+
 static void follow_host(void) {
   if (!host || host.terminated) host = [NSRunningApplication runningApplicationsWithBundleIdentifier:host_bundle].firstObject;
   NSArray<NSDictionary *> *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
@@ -31,7 +62,8 @@ static void follow_host(void) {
     }
     previous = [window[(id)kCGWindowNumber] integerValue];
   }
-  if (!number || !wanted || aspect <= 0 || area.width <= 0 || area.height <= 0) {
+  BOOL has_place = number && !is_in_transition(number, frame);
+  if (!has_place || !wanted || aspect <= 0 || area.width <= 0 || area.height <= 0) {
     if (docked.visible) [docked orderOut:nil];
     return;
   }
