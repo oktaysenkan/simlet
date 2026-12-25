@@ -100,7 +100,7 @@ void watch_display(Simulator *sim) {
   sim->observer = [NSUUID UUID];
   // Its own id: a second registration under one id replaces the first.
   sim->turn_observer = [NSUUID UUID];
-  sim->queue = dispatch_queue_create("gpui-sim.frames", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
+  sim->queue = dispatch_queue_create("simlet.frames", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
   VTPixelTransferSessionCreate(NULL, &sim->transfer);
   VTSessionSetProperty(sim->transfer, kVTPixelTransferPropertyKey_RealTime, kCFBooleanTrue);
   // GPUI's surface shader converts back with the BT.601 matrix.

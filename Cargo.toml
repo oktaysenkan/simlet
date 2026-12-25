@@ -1,12 +1,12 @@
 [package]
-name = "gpui-sim"
+name = "simlet"
 version = "0.1.0"
 description = "Use iOS simulators in a lightweight native window, or right inside another Mac app."
 edition = "2024"
 
 [package.metadata.bundle]
-name = "gpui-sim"
-identifier = "dev.local.gpui-sim"
+name = "simlet"
+identifier = "dev.local.simlet"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }

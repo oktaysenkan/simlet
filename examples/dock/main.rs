@@ -1,9 +1,9 @@
-//! An app with several simulators inside its window, each one a `gpui-sim --dock` of its own.
+//! An app with several simulators inside its window, each one a `simlet --dock` of its own.
 //!
 //!     cargo run --example dock
 //!     cargo run --example dock -- "iPhone 17 Pro" "iPad (A16)"
 //!
-//! Needs `gpui-sim` on the PATH: `cargo install --path . --locked`.
+//! Needs `simlet` on the PATH: `cargo install --path . --locked`.
 
 mod glass;
 
@@ -67,12 +67,12 @@ fn place_of(button: &Rc<GlassButton>) -> impl IntoElement + use<> {
     canvas(move |bounds, window, _| button.place(bounds, window), |_, _, _, _| {}).flex_none().size(px(BUTTON))
 }
 
-/// A `gpui-sim` that lies over this app's window.
+/// A `simlet` that lies over this app's window.
 struct Docked(Child);
 
 impl Docked {
     fn start() -> std::io::Result<(Self, UnboundedReceiver<Value>)> {
-        let mut child = Command::new("gpui-sim")
+        let mut child = Command::new("simlet")
             .args(["--dock", &std::process::id().to_string()])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -134,7 +134,7 @@ impl Simulator {
         let (docked, mut messages) = match Docked::start() {
             Ok(started) => started,
             Err(error) => {
-                this.status = Status::Failed(format!("Couldn't run gpui-sim: {error}"));
+                this.status = Status::Failed(format!("Couldn't run simlet: {error}"));
                 return this;
             }
         };
@@ -144,7 +144,7 @@ impl Simulator {
                 let _ = this.update(cx, |this, cx| this.receive(&message, cx));
             }
             let _ = this.update(cx, |this, cx| {
-                this.set_status(Status::Failed("gpui-sim stopped.".into()), cx);
+                this.set_status(Status::Failed("simlet stopped.".into()), cx);
             });
         })
         .detach();
@@ -174,7 +174,7 @@ impl Simulator {
         cx.notify();
     }
 
-    /// gpui-sim measures from the bottom right of the window.
+    /// simlet measures from the bottom right of the window.
     fn place(&mut self, bounds: Bounds<Pixels>, window: Size<Pixels>) {
         let from_corner = point(window.width - bounds.right(), window.height - bounds.bottom());
         let area = [from_corner.x, from_corner.y, bounds.size.width, bounds.size.height].map(f32::from);
@@ -335,7 +335,7 @@ fn main() {
             window_bounds: Some(WindowBounds::centered(None, size(px(1080.), px(820.)), cx)),
             window_min_size: Some(size(px(480.), px(400.))),
             titlebar: Some(TitlebarOptions {
-                title: Some("gpui-sim dock example".into()),
+                title: Some("simlet dock example".into()),
                 appears_transparent: true,
                 traffic_light_position: Some(point(px(16.), px((TITLE_BAR - 14.) / 2.))),
             }),

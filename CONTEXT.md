@@ -1,6 +1,6 @@
-# gpui-sim
+# simlet
 
-gpui-sim shows the screen of an iOS simulator in a native window, or over an area of another app's window, and sends it touches and keys.
+simlet shows the screen of an iOS simulator in a native window, or over an area of another app's window, and sends it touches and keys.
 
 ## Language
 

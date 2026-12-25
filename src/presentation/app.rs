@@ -43,7 +43,7 @@ pub fn run(options: Options, ports: Ports) {
 fn own_window(cx: &App) -> WindowOptions {
     WindowOptions {
         titlebar: Some(TitlebarOptions {
-            title: Some("gpui-sim".into()),
+            title: Some("simlet".into()),
             appears_transparent: true,
             traffic_light_position: Some(point(px(16.), px((layout::TITLE_BAR - 14.) / 2.))),
         }),
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn arguments_are_read_in_any_order() {
-        let options = Options::parse_from(["gpui-sim", "--stats", "iPhone 17", "--dock", "com.example.host"]);
+        let options = Options::parse_from(["simlet", "--stats", "iPhone 17", "--dock", "com.example.host"]);
         let expected = Options { wanted: Some("iPhone 17".into()), stats: true, host: Some("com.example.host".into()) };
         assert_eq!(options, expected);
     }

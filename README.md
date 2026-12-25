@@ -1,8 +1,8 @@
-# gpui-sim
+# simlet
 
 Use iOS simulators in a lightweight native window, or right inside another Mac app.
 
-<img src="docs/screenshot.png" width="367" alt="An iPhone 17 Pro simulator in a gpui-sim window">
+<img src="docs/screenshot.png" width="367" alt="An iPhone 17 Pro simulator in a simlet window">
 
 Touch, type, pinch and scroll as on the device, take screenshots and recordings, and rotate.
 The picture goes from the simulator to the window on the GPU, without a video stream between.
@@ -10,10 +10,10 @@ The picture goes from the simulator to the window on the GPU, without a video st
 Built with Rust and GPUI Kit. Needs macOS and Xcode 27.
 
     cargo install --path . --locked
-    gpui-sim "iPhone 17 Pro"   # name or UDID; without it, the first one running
+    simlet "iPhone 17 Pro"   # name or UDID; without it, the first one running
 
 For an app to open from Finder, `cargo install cargo-bundle --version 0.12.0 --locked` once, then
-`cargo bundle --release --format osx`. It puts `gpui-sim.app` in `target/release/bundle/osx`.
+`cargo bundle --release --format osx`. It puts `simlet.app` in `target/release/bundle/osx`.
 
 `--stats` prints how long each screen change took to reach the window.
 Command-Shift-H presses Home, Command-K chooses a simulator. The bar below the screen has Home, screenshot and recording (both saved to the Desktop) and rotate. The buttons and the menu are the system's own glass (macOS 26).
@@ -26,14 +26,14 @@ Command-Shift-H presses Home, Command-K chooses a simulator. The bar below the s
 ## Inside another app
 
 Use it to write a simulator plugin for an app such as Herdr or VS Code: the plugin leaves an area
-of its panel empty, and gpui-sim shows the simulator there. The app itself needs no changes. The
+of its panel empty, and simlet shows the simulator there. The app itself needs no changes. The
 plugin only has to be able to start a process and know where its panel is in the window.
 
-`gpui-sim --dock <bundle id or process id>` has no window of its own: it lies over an area of that app's window.
+`simlet --dock <bundle id or process id>` has no window of its own: it lies over an area of that app's window.
 The app starts it, writes JSON lines to its stdin and reads them from its stdout. It quits when
 stdin closes.
 
-| To gpui-sim | |
+| To simlet | |
 |---|---|
 | `{"device": "<udid>"}` | Show this simulator, and start it if needed |
 | `{"area": [right, bottom, width, height]}` | Where to lie, from the bottom right of the window |
@@ -41,7 +41,7 @@ stdin closes.
 | `{"visible": true}` | Show the area, which starts hidden. `false` hides it, for example under a menu |
 | `{"home": true}` | Press Home |
 
-| From gpui-sim | |
+| From simlet | |
 |---|---|
 | `{"live": "<udid>"}` | The screen is showing |
 | `{"error": "<message>"}` | It could not be shown |

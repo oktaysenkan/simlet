@@ -2869,29 +2869,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gpui-sim"
-version = "0.1.0"
-dependencies = [
- "cc",
- "clap",
- "csscolorparser",
- "futures",
- "gpui-kit",
- "gpui_platform",
- "jiff 1.1.1",
- "keycode",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
-]
-
-[[package]]
 name = "gpui_bench_metrics"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6700,6 +6677,29 @@ checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
 dependencies = [
  "bstr",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "simlet"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "clap",
+ "csscolorparser",
+ "futures",
+ "gpui-kit",
+ "gpui_platform",
+ "jiff 1.1.1",
+ "keycode",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
