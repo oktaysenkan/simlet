@@ -1,0 +1,76 @@
+# What each layer may depend on. Only `src/main.rs` knows all of them.
+# Clippy has the general rules, so arch-lint's own are off.
+
+preset = "minimal"
+
+[rules.no-unwrap-expect]
+enabled = false
+
+[[scopes]]
+name = "domain"
+paths = ["src/domain/**"]
+
+[[scopes]]
+name = "application"
+paths = ["src/application/**"]
+
+[[scopes]]
+name = "infrastructure"
+paths = ["src/infrastructure/**"]
+
+[[scopes]]
+name = "presentation"
+paths = ["src/presentation/**"]
+
+[[allow-dep]]
+from = "domain"
+to = []
+
+[[allow-dep]]
+from = "application"
+to = ["domain"]
+
+[[allow-dep]]
+from = "infrastructure"
+to = ["application", "domain"]
+
+[[allow-dep]]
+from = "presentation"
+to = ["application", "domain"]
+
+[[restrict-use]]
+name = "domain-is-pure"
+scope = "domain"
+deny = [
+    "futures::**",
+    "gpui_kit::**",
+    "objc2_core_foundation::**",
+    "objc2_core_video::**",
+    "raw_window_handle::**",
+    "serde_json::**",
+    "std::fs::**",
+    "std::process::**",
+]
+message = "The domain has only rules in it."
+severity = "error"
+
+[[restrict-use]]
+name = "application-asks-through-ports"
+scope = "application"
+deny = ["gpui_kit::**", "raw_window_handle::**", "serde_json::**", "std::fs::**", "std::process::**"]
+message = "Add a port, and do this in its adapter."
+severity = "error"
+
+[[restrict-use]]
+name = "infrastructure-has-no-window"
+scope = "infrastructure"
+deny = ["gpui_kit::**", "raw_window_handle::**"]
+message = "Windows belong to the presentation."
+severity = "error"
+
+[[restrict-use]]
+name = "presentation-runs-no-tools"
+scope = "presentation"
+deny = ["std::fs::**", "std::process::**"]
+message = "Add a port, and do this in its adapter."
+severity = "error"

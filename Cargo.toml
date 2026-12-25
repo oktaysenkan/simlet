@@ -1,0 +1,23 @@
+[package]
+name = "gpui-sim"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gpui-kit = "1.1.0"
+gpui_platform = { version = "0.3.0", features = ["runtime_shaders", "font-kit"] }
+objc2-core-foundation = "0.3"
+objc2-core-video = "0.3"
+futures = "0.3"
+raw-window-handle = "0.6"
+serde_json = "1"
+
+[features]
+# Saves what the window drew after 5 s to the path in $SNAPSHOT.
+snapshot = ["gpui-kit/test-support"]
+
+[build-dependencies]
+cc = "1"
+
+[profile.dev.package."*"]
+opt-level = 2
